@@ -803,10 +803,11 @@ function render(){
   lijst.sort((x,y)=>(kijkerVan(y.a)?1:0)-(kijkerVan(x.a)?1:0));
   $("#aantal").textContent = lijst.length+(lijst.length===1?" activiteit gevonden":" activiteiten gevonden")+(state.kamp!==""?" voor "+KAMPEN[state.kamp].naam:"");
   const mw=$("#meerw");mw.hidden=true;
-  const r=$("#raster");r.innerHTML="";
-  if(!lijst.length){r.innerHTML='<div class="leeg"><span class="olie olie-g" aria-hidden="true"></span><div class="ballon"><b>Ollie heeft niks gevonden…</b>Probeer een filter minder, of klik op “Alles wissen”.</div></div>';return}
+  const r=$("#raster");r.style.minHeight=r.offsetHeight+"px";r.innerHTML="";
+  if(!lijst.length){r.style.minHeight="";r.innerHTML='<div class="leeg"><span class="olie olie-g" aria-hidden="true"></span><div class="ballon"><b>Ollie heeft niks gevonden…</b>Probeer een filter minder, of klik op “Alles wissen”.</div></div>';return}
   const toon=[];for(const rij of schik(lijst)){if(toon.length>=state.n)break;toon.push(...rij)}
   const getoond=toon.length;
+  requestAnimationFrame(()=>{r.style.minHeight=""});
   toon.forEach(({a,i,breed})=>{
     const s=matStatus(a);
     const k=document.createElement("button");k.type="button";k.className="kaart t-"+a.type[0]+(kijkerVan(a)?" tipk":"");const kv=kijkerVan(a);
@@ -827,7 +828,12 @@ try{weergave=localStorage.getItem("hb-weergave")||"a"}catch(e){}
 function zetWeergave(w){const oud=weergave;weergave=w;$("#raster").classList.toggle("wb",w==="b");document.querySelectorAll(".weergave button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.w===w)));try{localStorage.setItem("hb-weergave",w)}catch(e){}if(oud!==w||w==="b")render()}
 document.querySelectorAll(".weergave button").forEach(b=>b.onclick=()=>zetWeergave(b.dataset.w));zetWeergave(weergave);
 $("#verras").onclick=()=>{if(!huidige.length)return;open(huidige[Math.floor(Math.random()*huidige.length)].i)};
-$("#meer").onclick=()=>{state.n+=PAGE;render()};
+$("#meer").onclick=()=>{
+  // scrollpositie bewaren: de lijst wordt opnieuw opgebouwd, anders springt de pagina naar boven
+  const y=scrollY,voor=document.querySelectorAll("#raster .kaart").length;
+  state.n+=PAGE;render();scrollTo(0,y);
+  const eerste=document.querySelectorAll("#raster .kaart")[voor];if(eerste)eerste.focus({preventScroll:true});
+};
 
 function open(i){
   const a=ACT[i],d=$("#dlg"),s=matStatus(a);
